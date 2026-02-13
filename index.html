@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLAYER ANALYSIS</title>
+
+<style>
+body{
+    margin:0;
+    background:black;
+    color:white;
+    font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+}
+#app{
+    width:100%;
+    max-width:420px;
+    padding:20px;
+    box-sizing:border-box;
+}
+.card{
+    background:#111;
+    border:1px solid #333;
+    border-radius:14px;
+    padding:20px;
+    box-shadow:0 0 25px rgba(0,255,255,0.15);
+    animation:fade .3s ease;
+}
+h1{
+    text-align:center;
+    font-size:18px;
+    color:cyan;
+}
+button{
+    width:100%;
+    padding:14px;
+    margin-top:10px;
+    border-radius:10px;
+    border:none;
+    font-size:15px;
+    font-weight:bold;
+    background:cyan;
+    color:black;
+}
+.choice{
+    background:#1a1a1a;
+    color:white;
+    border:1px solid #333;
+}
+.bar{
+    height:10px;
+    background:#222;
+    border-radius:5px;
+    overflow:hidden;
+    margin:6px 0 14px;
+}
+.fill{
+    height:100%;
+    background:cyan;
+    width:0;
+    transition:width .8s ease;
+}
+.type{
+    text-align:center;
+    font-size:20px;
+    color:cyan;
+    margin:10px 0;
+}
+@keyframes fade{
+    from{opacity:0; transform:translateY(6px);}
+}
+</style>
+</head>
+
+<body>
+<div id="app"></div>
+
+<script>
+/* =========================
+   🔐 PASSWORD LOCK
+========================= */
+
+const PASSWORD = "0213";
+
+const input = prompt("ACCESS CODE");
+
+if(input !== PASSWORD){
+    document.body.innerHTML = "<h1 style='color:white'>ACCESS DENIED</h1>";
+    throw new Error("Unauthorized");
+}
+
+/* =========================
+   ステータス
+========================= */
+
+let stats = {
+    send:0,
+    coop:0,
+    stable:0,
+    growth:0
+};
+
+const questions = [
+{
+    q:"話し出し行動",
+    a:[
+        {t:"多い", v:4, type:"send"},
+        {t:"やや多い", v:3, type:"send"},
+        {t:"普通", v:2, type:"send"},
+        {t:"少ない", v:1, type:"send"},
+        {t:"なし", v:0, type:"send"}
+    ]
+},
+{
+    q:"反応行動",
+    a:[
+        {t:"多い", v:4, type:"send"},
+        {t:"やや多い", v:3, type:"send"},
+        {t:"普通", v:2, type:"send"},
+        {t:"少ない", v:1, type:"send"},
+        {t:"なし", v:0, type:"send"}
+    ]
+},
+{
+    q:"単独行動の少なさ",
+    a:[
+        {t:"非常に良い", v:4, type:"coop"},
+        {t:"良い", v:3, type:"coop"},
+        {t:"普通", v:2, type:"coop"},
+        {t:"多い", v:1, type:"coop"},
+        {t:"単独多発", v:0, type:"coop"}
+    ]
+},
+{
+    q:"同時行動",
+    a:[
+        {t:"多い", v:4, type:"coop"},
+        {t:"やや多い", v:3, type:"coop"},
+        {t:"普通", v:2, type:"coop"},
+        {t:"少ない", v:1, type:"coop"},
+        {t:"なし", v:0, type:"coop"}
+    ]
+},
+{
+    q:"デス後報告",
+    a:[
+        {t:"毎回", v:4, type:"stable"},
+        {t:"ほぼ毎回", v:3, type:"stable"},
+        {t:"時々", v:2, type:"stable"},
+        {t:"少ない", v:1, type:"stable"},
+        {t:"なし", v:0, type:"stable"}
+    ]
+},
+{
+    q:"切り替え",
+    a:[
+        {t:"早い", v:4, type:"stable"},
+        {t:"やや早い", v:3, type:"stable"},
+        {t:"普通", v:2, type:"stable"},
+        {t:"遅い", v:1, type:"stable"},
+        {t:"引きずる", v:0, type:"stable"}
+    ]
+},
+{
+    q:"発言量変化",
+    a:[
+        {t:"大きく増加", v:4, type:"growth"},
+        {t:"増加", v:3, type:"growth"},
+        {t:"やや増加", v:2, type:"growth"},
+        {t:"変化なし", v:1, type:"growth"},
+        {t:"減少", v:0, type:"growth"}
+    ]
+},
+{
+    q:"連携変化",
+    a:[
+        {t:"大きく増加", v:4, type:"growth"},
+        {t:"増加", v:3, type:"growth"},
+        {t:"やや増加", v:2, type:"growth"},
+        {t:"変化なし", v:1, type:"growth"},
+        {t:"減少", v:0, type:"growth"}
+    ]
+}
+];
+
+let index = 0;
+const app = document.getElementById("app");
+
+function render(){
+    const q = questions[index];
+
+    app.innerHTML = `
+    <div class="card">
+        <h1>PLAYER ANALYSIS</h1>
+        <p>${q.q}</p>
+        ${q.a.map((c,i)=>`
+            <button class="choice" onclick="choose(${i})">${c.t}</button>
+        `).join("")}
+    </div>`;
+}
+
+function choose(i){
+    const choice = questions[index].a[i];
+    stats[choice.type] += choice.v;
+
+    index++;
+
+    if(index < questions.length){
+        render();
+    }else{
+        showResult();
+    }
+}
+
+function judge(){
+
+    const s = stats.send;
+    const c = stats.coop;
+    const st = stats.stable;
+    const g = stats.growth;
+
+    if(g >= 6 && s >= 4 && c >= 4 && st >= 4)
+        return "📈 グロース加速型";
+
+    if(s >= 7 && c >= 4)
+        return "🧭 戦略リード型";
+
+    if(s >= 6 && c >= 6)
+        return "💬 コミュニケーションハブ型";
+
+    if(c >= 7 && s >= 4)
+        return "🤝 チームドライブ型";
+
+    if(st >= 7 && c >= 4)
+        return "🛡 安定遂行型";
+
+    if(st >= 6 && s <= 3 && c >= 5)
+        return "🧠 分析プランナー型";
+
+    if(s >= 6 && c <= 3)
+        return "🔥 パフォーマー型";
+
+    if(s >= 5 && s <= 6 &&
+       c >= 5 && c <= 6 &&
+       st >= 5 && st <= 6 &&
+       g >= 5 && g <= 6)
+        return "🌐 バランサー型";
+
+    return "未分類";
+}
+
+function showResult(){
+
+    const type = judge();
+
+    app.innerHTML = `
+    <div class="card">
+        <h1>ANALYSIS COMPLETE</h1>
+        <div class="type">${type}</div>
+
+        発信力
+        <div class="bar"><div class="fill" id="send"></div></div>
+
+        協働力
+        <div class="bar"><div class="fill" id="coop"></div></div>
+
+        安定遂行力
+        <div class="bar"><div class="fill" id="stable"></div></div>
+
+        成長力
+        <div class="bar"><div class="fill" id="growth"></div></div>
+
+        <button onclick="location.reload()">RETRY</button>
+    </div>`;
+
+    setTimeout(()=>{
+        document.getElementById("send").style.width = (stats.send*12)+"%";
+        document.getElementById("coop").style.width = (stats.coop*12)+"%";
+        document.getElementById("stable").style.width = (stats.stable*12)+"%";
+        document.getElementById("growth").style.width = (stats.growth*12)+"%";
+    },100);
+}
+
+render();
+</script>
+</body>
+</html>
